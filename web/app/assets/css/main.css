@@ -1,0 +1,154 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Day theme: light grey-blue control room */
+:root {
+  --paper: #eef2f7;
+  --panel: #ffffff;
+  --panel-2: #f5f8fc;
+  --ink: #0f172a;
+  --ink-soft: #5b6b82;
+  --line: #d5dde8;
+  --accent: #0891b2;
+  --on-accent: #ffffff;
+  --accent-glow: rgba(8, 145, 178, 0.28);
+  --grid-line: rgba(15, 23, 42, 0.035);
+  --good: #15803d;
+  --warning: #b45309;
+  --critical: #dc2626;
+  --info: #2563eb;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  color-scheme: light;
+}
+
+/* Night theme: deep navy with cyan edges */
+.dark {
+  --paper: #0b1220;
+  --panel: #111a2e;
+  --panel-2: #16223b;
+  --ink: #e2e8f0;
+  --ink-soft: #8b9bb4;
+  --line: #22304d;
+  --accent: #22d3ee;
+  --on-accent: #0b1220;
+  --accent-glow: rgba(34, 211, 238, 0.4);
+  --grid-line: rgba(34, 211, 238, 0.045);
+  --good: #34d399;
+  --warning: #fbbf24;
+  --critical: #f87171;
+  --info: #60a5fa;
+  --series-1: #4c9bf0;
+  --series-2: #ff8a4c;
+  --series-3: #2dd4a7;
+  --series-4: #f5b82e;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Space Grotesk", "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, ui-monospace, monospace;
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-line: var(--line);
+  --color-paper: var(--paper);
+  --color-panel: var(--panel);
+  --color-panel-2: var(--panel-2);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-brand: var(--accent);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+  --color-series-3: var(--series-3);
+  --color-series-4: var(--series-4);
+  --color-good: var(--good);
+  --color-warning: var(--warning);
+  --color-critical: var(--critical);
+  --color-info: var(--info);
+}
+
+/* Page background with a faint engineering grid */
+body {
+  @apply bg-paper text-ink antialiased;
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 32px 32px;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+h1, h2, h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+@utility card {
+  @apply rounded-xl border border-line bg-panel p-5;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-all disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility btn-primary {
+  @apply btn bg-accent text-on-accent hover:brightness-110;
+  box-shadow: 0 0 0 1px var(--accent), 0 0 14px -4px var(--accent-glow);
+}
+
+@utility btn-secondary {
+  @apply btn border border-line bg-panel text-ink hover:border-accent hover:bg-panel-2;
+}
+
+@utility btn-danger {
+  @apply btn border border-critical/40 bg-panel text-critical hover:bg-critical/10;
+}
+
+@utility input {
+  @apply w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/30;
+}
+
+@utility label {
+  @apply mb-1 block text-[11px] font-medium uppercase tracking-[0.14em] text-ink-soft;
+}
+
+.table {
+  @apply w-full text-left text-sm;
+}
+
+.table th {
+  @apply border-b border-line px-3 py-2 text-[11px] font-medium uppercase tracking-[0.12em] text-ink-soft;
+}
+
+.table td {
+  @apply border-b border-line px-3 py-2 align-top;
+}
+
+.table tbody tr {
+  @apply transition-colors hover:bg-panel-2;
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Glowing status lights */
+.glow-dot {
+  text-shadow: 0 0 8px currentColor;
+}
+
+@keyframes urgent-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--critical) 45%, transparent); }
+  50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--critical) 0%, transparent); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pulse-urgent {
+    animation: urgent-pulse 1.8s ease-in-out infinite;
+  }
+}

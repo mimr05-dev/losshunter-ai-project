@@ -1,0 +1,27 @@
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node / Nuxt
+web/node_modules/
+web/.nuxt/
+web/.output/
+
+# Each factory's own settings; the demo factory is config/demo/factory.yaml
+config/factory.yaml
+
+# Generated data and logs
+data/sim/
+data/eval-sim/
+data/outbox/
+data/rejected/
+config/history/
+*.log
+
+# Editor and OS files
+.vscode/
+Thumbs.db

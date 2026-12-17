@@ -1,0 +1,106 @@
+name: losshunter-ai
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: losshunter-ai-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-losshunter}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-losshunter}
+      POSTGRES_DB: ${POSTGRES_DB:-losshunter}
+    ports:
+      - "5434:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: losshunter-ai-mqtt
+    ports:
+      - "1884:1883"
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mqtt_data:/mosquitto/data
+
+  api:
+    build: .
+    container_name: losshunter-ai-api
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-losshunter}:${POSTGRES_PASSWORD:-losshunter}@db:5432/${POSTGRES_DB:-losshunter}
+      MQTT_HOST: mosquitto
+      MQTT_PORT: "1883"
+      LANGFUSE_HOST: http://host.docker.internal:3000
+    command: sh -c "python -m losshunter.cli init-db && uvicorn losshunter.api:app --host 0.0.0.0 --port 8000 --workers 2 --proxy-headers --forwarded-allow-ips='*'"
+    ports:
+      - "8001:8000"
+    volumes:
+      - ./config:/app/config
+      - ./data:/app/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  worker:
+    build: .
+    container_name: losshunter-ai-worker
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-losshunter}:${POSTGRES_PASSWORD:-losshunter}@db:5432/${POSTGRES_DB:-losshunter}
+      LANGFUSE_HOST: http://host.docker.internal:3000
+    command: python -m losshunter.worker
+    volumes:
+      - ./config:/app/config
+      - ./data:/app/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  mqtt-ingest:
+    build: .
+    container_name: losshunter-ai-mqtt-ingest
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-losshunter}:${POSTGRES_PASSWORD:-losshunter}@db:5432/${POSTGRES_DB:-losshunter}
+      MQTT_HOST: mosquitto
+      MQTT_PORT: "1883"
+    command: python -m losshunter.ingest.mqtt
+    volumes:
+      - ./config:/app/config
+      - ./data:/app/data
+    depends_on:
+      api:
+        condition: service_healthy
+      mosquitto:
+        condition: service_started
+
+  web:
+    build: ./web
+    container_name: losshunter-ai-web
+    environment:
+      NUXT_API_BASE: http://api:8000
+      NUXT_COOKIE_SECURE: "false"
+    ports:
+      - "3002:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  db_data:
+  mqtt_data:

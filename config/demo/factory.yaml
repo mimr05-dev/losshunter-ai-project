@@ -1,0 +1,214 @@
+# LossHunter AI factory configuration
+# Edit this file or use the admin settings page. The API validates every change before saving.
+
+company:
+  name: Seri Maju Plastics Sdn Bhd
+  timezone: Asia/Kuala_Lumpur
+  currency: RM
+
+shifts:
+  - code: A
+    start: "07:00"
+    end: "15:00"
+    break_minutes: 30
+  - code: B
+    start: "15:00"
+    end: "23:00"
+    break_minutes: 30
+  - code: C
+    start: "23:00"
+    end: "07:00"
+    break_minutes: 30
+
+# Days on which shifts are scheduled (mon, tue, wed, thu, fri, sat, sun)
+working_days: [mon, tue, wed, thu, fri, sat]
+
+tariff:
+  peak_rate_rm_per_kwh: 0.365
+  off_peak_rate_rm_per_kwh: 0.224
+  peak_start: "08:00"
+  peak_end: "22:00"
+  peak_days: [mon, tue, wed, thu, fri]
+  max_demand_rm_per_kw: 35.5
+
+lines:
+  - code: L1
+    name: Injection Moulding Line 1
+    machines:
+      - code: M1-01
+        name: Injection moulder 250T
+        ideal_cycle_seconds: 30
+        profit_per_part_rm: 2.00
+        material_cost_per_part_rm: 0.80
+        running_kw: 22
+        idle_kw: 11
+        standby_kw: 0.5
+        standard_changeover_minutes: 30
+      - code: M1-02
+        name: Injection moulder 250T
+        ideal_cycle_seconds: 30
+        profit_per_part_rm: 2.00
+        material_cost_per_part_rm: 0.80
+        running_kw: 22
+        idle_kw: 11
+        standby_kw: 0.5
+        standard_changeover_minutes: 30
+      - code: M1-03
+        name: Injection moulder 180T
+        ideal_cycle_seconds: 24
+        profit_per_part_rm: 1.50
+        material_cost_per_part_rm: 0.60
+        running_kw: 18
+        idle_kw: 9
+        standby_kw: 0.5
+        standard_changeover_minutes: 30
+  - code: L2
+    name: Extrusion Line 2
+    machines:
+      - code: M2-01
+        name: Pipe extruder 90mm
+        ideal_cycle_seconds: 40
+        profit_per_part_rm: 3.00
+        material_cost_per_part_rm: 1.20
+        running_kw: 35
+        idle_kw: 20
+        standby_kw: 1.0
+        standard_changeover_minutes: 45
+      - code: M2-02
+        name: Pipe extruder 63mm
+        ideal_cycle_seconds: 36
+        profit_per_part_rm: 2.50
+        material_cost_per_part_rm: 1.00
+        running_kw: 30
+        idle_kw: 18
+        standby_kw: 1.0
+        standard_changeover_minutes: 45
+      - code: M2-03
+        name: Profile extruder
+        ideal_cycle_seconds: 30
+        profit_per_part_rm: 2.00
+        material_cost_per_part_rm: 0.90
+        running_kw: 32
+        idle_kw: 15
+        standby_kw: 1.0
+        standard_changeover_minutes: 45
+  - code: L3
+    name: Assembly and Packing Line 3
+    machines:
+      - code: M3-01
+        name: Ultrasonic welder
+        ideal_cycle_seconds: 12
+        profit_per_part_rm: 0.60
+        material_cost_per_part_rm: 0.15
+        running_kw: 6
+        idle_kw: 2
+        standby_kw: 0.2
+        standard_changeover_minutes: 15
+      - code: M3-02
+        name: Robotic assembly cell
+        ideal_cycle_seconds: 20
+        profit_per_part_rm: 1.20
+        material_cost_per_part_rm: 0.30
+        running_kw: 12
+        idle_kw: 5
+        standby_kw: 0.3
+        standard_changeover_minutes: 20
+      - code: M3-03
+        name: Carton packer
+        ideal_cycle_seconds: 10
+        profit_per_part_rm: 0.40
+        material_cost_per_part_rm: 0.10
+        running_kw: 5
+        idle_kw: 2
+        standby_kw: 0.2
+        standard_changeover_minutes: 15
+
+# Alarm codes the machines report, used as evidence by the cause finder
+alarm_codes:
+  H-21: Barrel heater temperature low
+  T-14: Mould temperature out of range
+  M-05: Main motor overload
+  J-12: Part jam at ejector or conveyor
+  P-07: Hydraulic pressure low
+  S-30: Sensor signal lost
+  E-02: Emergency stop pressed
+  Q-11: Dimension check failed
+
+# Causes the AI may choose from, and the loss types each cause can explain
+causes:
+  - code: heater_fault
+    label: Heater band or heater controller fault
+    loss_types: [downtime, scrap, slow_running]
+  - code: sensor_fault
+    label: Faulty or loose sensor
+    loss_types: [downtime, scrap, slow_running]
+  - code: motor_fault
+    label: Motor or drive failure
+    loss_types: [downtime]
+  - code: hydraulic_fault
+    label: Hydraulic system fault
+    loss_types: [downtime, slow_running]
+  - code: jam
+    label: Material or part jam
+    loss_types: [downtime, slow_running]
+  - code: tooling_wear
+    label: Worn mould, die or tooling
+    loss_types: [scrap, slow_running]
+  - code: material_issue
+    label: Material shortage or bad material
+    loss_types: [downtime, scrap, slow_running]
+  - code: slow_changeover
+    label: Changeover took longer than standard
+    loss_types: [downtime]
+  - code: operator_issue
+    label: Operator absence or training gap
+    loss_types: [downtime, slow_running, scrap]
+  - code: machine_left_on
+    label: Machine left on while not producing
+    loss_types: [idle_energy]
+  - code: unknown
+    label: Cause not clear from the evidence
+    loss_types: [downtime, slow_running, scrap, idle_energy]
+
+# Action types the AI may suggest
+actions:
+  - inspect
+  - repair
+  - replace_part
+  - preventive_maintenance
+  - adjust_settings
+  - train_operator
+  - update_procedure
+  - shutdown_check
+  - monitor
+
+# Limits that trigger an urgent alert immediately
+alerts:
+  long_stop_minutes: 120
+  shift_loss_rm: 800
+  baseline_multiplier: 4.0
+  baseline_days: 28
+  baseline_min_rm: 400
+  min_loss_rm: 20
+  analyse_min_rm: 150
+  analyse_min_idle_rm: 50
+
+# Rule suggestions are proposed after this many identical corrections
+learning:
+  rule_suggestion_threshold: 3
+  similar_cases: 3
+
+reports:
+  monthly:
+    enabled: true
+    day_of_month: 1
+    hour: 8
+  weekly:
+    enabled: false
+    weekday: mon
+    hour: 8
+  top_losses: 10
+  oee_target: 0.85
+  email_recipients:
+    - manager@serimaju.example.com
+  telegram: true

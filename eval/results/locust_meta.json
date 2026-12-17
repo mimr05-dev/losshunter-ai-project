@@ -1,0 +1,6 @@
+{
+  "users": 100,
+  "run_time": 60,
+  "host": "http://localhost:8001",
+  "machine": "Linux x86_64, 2 CPU"
+}
