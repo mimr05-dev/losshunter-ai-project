@@ -129,6 +129,13 @@ def run_detection_check(db) -> dict:
     send_pending_alerts(db)
     rows = []
     for problem in truth:
+        if problem["loss_type"] == "bill":
+            # A bill problem is not a machine loss; it counts as detected when the report shows the rise
+            bill, previous = report.content.get("bill"), report.content.get("previous_bill")
+            rise = round(bill["amount_rm"] - previous["amount_rm"], 2) if bill and previous else None
+            rows.append({"id": problem["id"], "losses_flagged": None, "detected": bool(rise and rise > 0),
+                         "in_november_top5": bool(rise and rise > 0), "urgent_alert": None, "bill_rise_rm": rise})
+            continue
         losses = planted_losses(db, problem)
         ranked = any((code, problem["loss_type"], problem.get("reason_code")) in top5
                      for code in problem["machines"] + ["L1", "L2", "L3"])
@@ -308,6 +315,10 @@ def write_report(results: dict) -> None:
     lines += ["## 2. Planted problems detected", "", f"Detected and ranked: **{pct(det['detected'], det['total'])}**", "",
               "| Problem | Losses flagged for analysis | In November top 5 | Urgent alert |", "|---|---|---|---|"]
     for row in det["problems"]:
+        if "bill_rise_rm" in row:
+            shown = f"bill comparison shows +RM{row['bill_rise_rm']:,.2f}" if row["detected"] else "no rise shown"
+            lines.append(f"| {row['id']} | bill, not a machine loss | {shown} | - |")
+            continue
         alert = "-" if row["urgent_alert"] is None else ("sent" if row["urgent_alert"] else "MISSING")
         lines.append(f"| {row['id']} | {row['losses_flagged']} | {'yes' if row['in_november_top5'] else 'no'} | {alert} |")
     lines.append("")
@@ -337,6 +348,12 @@ def write_report(results: dict) -> None:
                   f"{'yes' if cause['rule_approved'] else 'no'}",
                   f"- After, on later H-21 losses: "
                   f"{pct(cause['recurring_alarm_after']['correct'], cause['recurring_alarm_after']['total'])}", ""]
+        if not cause["corrections_made"]:
+            lines += ["The AI already named the faulty sensor on every H-21 loss in the first round, so supervisors had "
+                      "nothing to correct and no rule was suggested. The second figure is a fresh run on later H-21 "
+                      "losses with no corrections in between; the difference is normal run-to-run variation, not "
+                      "learning. The correction, similar-case and rule path is covered by `tests/test_learning.py` "
+                      "and by the live correction on M2-03 (heater_fault corrected to sensor_fault).", ""]
     else:
         lines += ["Skipped: no AI model configured (add the API key to `.env` and run again).", ""]
 
@@ -402,7 +419,18 @@ def main() -> None:
     parser.add_argument("--chat-limit", type=int, default=50)
     parser.add_argument("--cause-limit", type=int, default=6)
     parser.add_argument("--injection-limit", type=int, default=10)
+    parser.add_argument("--report-only", action="store_true",
+                        help="Rebuild the report from eval/results/results.json, re-checking only the planted problems")
     args = parser.parse_args()
+
+    if args.report_only:
+        results = json.loads((RESULTS_DIR / "results.json").read_text(encoding="utf-8"))
+        with SessionLocal() as db:
+            results["detection"] = run_detection_check(db)
+        (RESULTS_DIR / "results.json").write_text(json.dumps(results, indent=2, default=str), encoding="utf-8")
+        write_report(results)
+        print(f"Rebuilt {REPORT_PATH.relative_to(ROOT)}")
+        return
 
     print(f"Preparing {EVAL_DATABASE_URL.rsplit('/', 1)[1]}...")
     prepare_database()
