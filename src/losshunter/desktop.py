@@ -116,14 +116,27 @@ def prepare_home(home: Path) -> Path:
     return env_path
 
 
+def initialise_database_folder(pgdata: Path) -> None:
+    # On Windows, initdb drops administrator rights and cannot change a folder an administrator created,
+    # so it creates the data folder itself; a folder left without PG_VERSION by a failed start is removed first
+    from pgserver._commands import initdb
+
+    if pgdata.exists():
+        shutil.rmtree(pgdata)
+    initdb(["--auth=trust", "--auth-local=trust", "--encoding=utf8", "-U", "postgres"], pgdata=pgdata)
+
+
 def start_database(home: Path) -> str:
     # Starts the bundled PostgreSQL 16 with pgvector and returns the SQLAlchemy address of the losshunter database
     import pgserver
     from sqlalchemy import create_engine, text
 
+    pgdata = home / "pgdata"
+    if os.name == "nt" and not (pgdata / "PG_VERSION").exists():
+        initialise_database_folder(pgdata)
     for attempt in range(1, 4):
         try:
-            server = pgserver.get_server(home / "pgdata", cleanup_mode=None)
+            server = pgserver.get_server(pgdata, cleanup_mode=None)
             break
         except Exception:
             # A first start can outlast pg_ctl's 10-second wait while initdb runs or antivirus scans the files

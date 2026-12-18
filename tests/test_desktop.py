@@ -81,3 +81,19 @@ def test_a_startup_error_is_saved_to_the_crash_log(tmp_path, monkeypatch):
     assert stopped.value.code == 1
     crash_log = (tmp_path / "home" / "logs" / "crash.log").read_text(encoding="utf-8")
     assert "pg_ctl timed out" in crash_log
+
+
+def test_windows_lets_initdb_create_the_data_folder(tmp_path, monkeypatch):
+    calls = []
+    pgdata = tmp_path / "pgdata"
+    pgdata.mkdir()
+    (pgdata / "postmaster.opts").write_text("left over", encoding="utf-8")
+
+    class FakeCommands:
+        @staticmethod
+        def initdb(args, pgdata):
+            calls.append((args, pgdata.exists()))
+
+    monkeypatch.setitem(__import__("sys").modules, "pgserver._commands", FakeCommands)
+    desktop.initialise_database_folder(pgdata)
+    assert calls == [(["--auth=trust", "--auth-local=trust", "--encoding=utf8", "-U", "postgres"], False)]
