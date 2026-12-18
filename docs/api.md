@@ -61,6 +61,8 @@ The browser never calls the API directly: every page calls a Nuxt server route i
 |---|---|---|---|
 | GET | `/api/setup/status` | logged in | `{configured}`: false until factory settings exist |
 | GET | `/api/setup/template` | admin | Draft settings for the wizard, with no company, lines or alarm codes |
+| GET | `/api/setup/first-run` | public | `{needs_admin, ai_configured}`: `needs_admin` is true only in the installed app before the first account exists |
+| POST | `/api/setup/first-admin` | public, setup code | `{setup_code, email, full_name, password, openai_api_key}`: creates the first admin with the code shown in the app window and saves the key to the app's `.env`. `403` for a wrong code, `409` once an account exists |
 
 Until the factory is set up, routes that need it answer `409` with `{detail, setup_required: true}`.
 

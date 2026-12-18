@@ -1,0 +1,4 @@
+-r ../requirements.txt
+pgserver==0.1.4
+tzdata>=2024.1
+pyinstaller>=6.10

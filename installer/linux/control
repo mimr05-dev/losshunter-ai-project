@@ -1,0 +1,11 @@
+Package: losshunter-ai
+Version: @VERSION@
+Section: misc
+Priority: optional
+Architecture: amd64
+Installed-Size: @SIZE@
+Maintainer: LossHunter AI <noreply@example.com>
+Description: Factory production-loss and energy-cost explainer
+ Shows where an SME factory loses money on downtime, slow running, scrap
+ and idle energy, and explains why with AI. Everything is bundled:
+ PostgreSQL with pgvector, Python and Node.js. Bring your own OpenAI key.

@@ -18,6 +18,30 @@ Built for Malaysian SME manufacturers (Industry 4.0) that already collect machin
 | **Learns** | Supervisor corrections (Wrong cause + reason) are stored in pgvector and reused as similar cases; cause history per machine; rule suggestions after 3 identical corrections, approved by an admin; override rate on the dashboard; corrections added to the evaluation set |
 | **Protects** | Email-verified sign-up, disposable-email blocking, roles (supervisor, manager, admin), line-level access, rate limiting, account lockout, audit log, parameterised queries, upload limits, and a safety screen against prompt injection in shift notes, bills and chat |
 
+## Download and install
+
+For a factory that just wants to use it: no Python, Node.js, Docker or database to install. The installer bundles everything, including PostgreSQL 16 with pgvector.
+
+**➡ [Download the latest version from the Releases page](https://github.com/mimr05-dev/losshunter-ai-project/releases/latest)**
+
+| Your computer | File to download |
+|---|---|
+| Windows 10 or 11 (64-bit) | `LossHunterAI-Setup-<version>.exe` |
+| Linux: Ubuntu 22.04 or newer, Debian 12 or newer (64-bit) | `LossHunterAI-<version>.deb` |
+
+1. **Install it on one PC** that stays on during working hours, for example the office PC. Everyone else uses a browser.
+   - **Windows:** double-click the `.exe`, then **Next** and **Finish**. Windows may show **"Windows protected your PC"** because the installer is not code-signed: click **More info**, then **Run anyway**. Installing for all users (as administrator) also offers to open the firewall for other PCs.
+   - **Linux:** double-click the `.deb` and click **Install**, or run `sudo apt install ./LossHunterAI-<version>.deb`.
+2. **Start LossHunter AI** from the Start menu or desktop icon (Windows) or the applications menu (Linux). A window shows the addresses and a **setup code**, and the browser opens. **Keep that window open: closing it stops LossHunter AI for everyone.**
+3. **First start only:** create the admin account with the setup code, and paste your OpenAI API key (you can leave it empty and add it later).
+4. **Set up your factory** in the wizard: company and shifts, electricity tariff, lines and machines, alarm codes, alert limits and reports.
+5. **Load your data** on **Load data** (CSV or Excel), or connect machines through the REST API or MQTT ([docs/connect-your-floor.md](docs/connect-your-floor.md)).
+6. **Add your team** on **Users**, and tell them the address shown in the window, for example `http://192.168.1.20:3002`. If Windows asks whether to allow LossHunter AI or Node.js on the network, click **Allow**.
+
+Where the data lives: `%LOCALAPPDATA%\LossHunterAI` on Windows and `~/.local/share/LossHunterAI` on Linux. It holds the database, the factory settings and `.env`, where you can add Telegram, email, MQTT and Langfuse settings (restart the app after editing). Uninstalling on Windows asks whether to delete it too.
+
+To build the installers yourself, see [docs/setup.md](docs/setup.md#d-build-the-installers).
+
 ## Quick start (Docker)
 
 ```cmd
@@ -47,11 +71,13 @@ A fresh download has no factory settings. The first admin to log in is taken to 
 
 The wizard saves `config/factory.yaml`, which admins can change later on **Factory settings**. Then load your data on **Load data**, or connect machines through the REST API or MQTT ([docs/connect-your-floor.md](docs/connect-your-floor.md)).
 
-Create the first admin account from the command line:
+The installed app creates the first admin on its first-run page. With Docker or from source, create it from the command line:
 
 ```cmd
-python -m losshunter.cli create-user you@yourcompany.com --name "Your Name" --role admin
+docker compose exec api python -m losshunter.cli create-user you@yourcompany.com --name "Your Name" --role admin
 ```
+
+From source (conda), leave out `docker compose exec api`.
 
 Tried the demo first? Clear the demo data before connecting real machines (users, settings and the audit log are kept), then change the settings:
 
@@ -92,6 +118,7 @@ src/losshunter/           FastAPI app, calculations, detection, AI graphs, auth,
 tests/                    pytest suite (hand-worked calculation cases, security, AI graphs with a fake model)
 eval/                     evaluation runner, injection test set, chatbot questions, Locust load test
 web/                      Nuxt 4 frontend; server/api proxies every call to FastAPI
+installer/                desktop app recipe (PyInstaller), Windows installer (Inno Setup), Linux .deb, release workflow
 docs/                     setup, configuration, connect your production floor, API, architecture, results
 ```
 
@@ -106,7 +133,7 @@ docs/                     setup, configuration, connect your production floor, A
 
 ## Tech stack
 
-Python 3.12, FastAPI, Pydantic, pydantic-settings, SQLAlchemy, PostgreSQL 16 + pgvector, LangChain, LangGraph, OpenAI (gpt-6-luna, swappable), RapidOCR, Langfuse, Eclipse Mosquitto, Nuxt 4, Tailwind CSS, pytest, Locust, Docker Compose.
+Python 3.12, FastAPI, Pydantic, pydantic-settings, SQLAlchemy, PostgreSQL 16 + pgvector, LangChain, LangGraph, OpenAI (gpt-6-luna, swappable), RapidOCR, Langfuse, Eclipse Mosquitto, Nuxt 4, Tailwind CSS, pytest, Locust, Docker Compose, PyInstaller with pgserver (bundled PostgreSQL), Inno Setup.
 
 ## Licence
 

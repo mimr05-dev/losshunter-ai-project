@@ -84,6 +84,10 @@ class Settings(BaseSettings):
     # Worker
     worker_interval_seconds: int = 300
 
+    # Desktop app: the one-time code for creating the first admin, and the .env file the app saves settings to
+    setup_code: str = ""
+    local_env_path: str = ""
+
     @property
     def llm_enabled(self) -> bool:
         # True when the chosen provider has what it needs to run
@@ -105,6 +109,21 @@ class Settings(BaseSettings):
     @property
     def outbox_dir(self) -> Path:
         return self.data_dir / "outbox"
+
+
+def save_local_setting(name: str, value: str) -> None:
+    # Writes one setting to the desktop app's .env file and applies it to the running app
+    path = Path(settings.local_env_path)
+    lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+    entry = f"{name.upper()}={value}"
+    matches = [i for i, line in enumerate(lines) if line.strip().startswith(f"{name.upper()}=")]
+    if matches:
+        lines[matches[0]] = entry
+        lines = [line for i, line in enumerate(lines) if i not in matches[1:]]
+    else:
+        lines.append(entry)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    setattr(settings, name.lower(), value)
 
 
 settings = Settings()

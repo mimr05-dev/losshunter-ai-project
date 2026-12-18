@@ -14,6 +14,14 @@ class SignUpIn(Strict):
     password: str = Field(min_length=1, max_length=128)
 
 
+class FirstAdminIn(Strict):
+    setup_code: str = Field(min_length=1, max_length=32)
+    email: str = Field(max_length=254)
+    full_name: str = Field(min_length=1, max_length=120)
+    password: str = Field(min_length=1, max_length=128)
+    openai_api_key: str = Field(default="", max_length=300)
+
+
 class LoginIn(Strict):
     email: str = Field(max_length=254)
     password: str = Field(min_length=1, max_length=128)

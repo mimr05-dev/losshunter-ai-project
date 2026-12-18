@@ -139,7 +139,6 @@ async function save() {
         <h1 class="text-2xl font-semibold">Set up your factory</h1>
         <p class="text-sm text-ink-soft">
           Describe your own lines and machines. Everything can be changed later on Factory settings.
-          To try LossHunter with a demo factory instead, run <code>python -m losshunter.cli simulate</code>.
         </p>
       </div>
 

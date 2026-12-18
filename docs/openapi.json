@@ -528,6 +528,22 @@
             }
           },
           {
+            "name": "cause",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cause"
+            }
+          },
+          {
             "name": "analysed",
             "in": "query",
             "required": false,
@@ -958,6 +974,64 @@
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/setup/first-run": {
+      "get": {
+        "tags": [
+          "setup"
+        ],
+        "summary": "First Run",
+        "operationId": "first_run_api_setup_first_run_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/setup/first-admin": {
+      "post": {
+        "tags": [
+          "setup"
+        ],
+        "summary": "First Admin",
+        "operationId": "first_admin_api_setup_first_admin_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FirstAdminIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -1981,6 +2055,48 @@
           "email"
         ],
         "title": "EmailIn"
+      },
+      "FirstAdminIn": {
+        "properties": {
+          "setup_code": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Setup Code"
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "title": "Email"
+          },
+          "full_name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Full Name"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Password"
+          },
+          "openai_api_key": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Openai Api Key",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "setup_code",
+          "email",
+          "full_name",
+          "password"
+        ],
+        "title": "FirstAdminIn"
       },
       "HTTPValidationError": {
         "properties": {

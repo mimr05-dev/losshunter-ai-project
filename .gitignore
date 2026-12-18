@@ -25,3 +25,7 @@ config/history/
 # Editor and OS files
 .vscode/
 Thumbs.db
+
+# Installer builds
+build/
+dist/

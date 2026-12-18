@@ -1,9 +1,11 @@
 # Setup guide
 
-Two ways to run LossHunter:
+Ways to run LossHunter:
 
-- **A. Everything in Docker**: one command, closest to a real deployment.
+- **Installer**: for a factory, with nothing else to install. See "Download and install" in the [README](../README.md).
+- **A. Everything in Docker**: one command, closest to a server deployment.
 - **B. Development mode**: the database and MQTT in Docker, the API and frontend in your conda environment, so you can edit code and see changes straight away.
+- **D. Build the installers** from the code.
 
 All commands are for Windows Command Prompt (cmd). Ports are chosen so this project can run next to your own LossHunter build:
 
@@ -18,12 +20,12 @@ All commands are for Windows Command Prompt (cmd). Ports are chosen so this proj
 ## Requirements
 
 - Git, Docker Desktop, Anaconda (conda), Node.js 20 or newer
-- 8 GB RAM is enough. Stop Langfuse (`docker compose down` in `D:\Programming tools\langfuse`) when you don't need tracing, especially while building images.
+- 8 GB RAM is enough. Stop Langfuse (`docker compose down` in your Langfuse folder) when you don't need tracing, especially while building images.
 
 ## First time: get the code and create .env
 
 ```cmd
-cd /d "D:\Work\GEN AI EEP CERT\Final Capstone by Claude"
+cd /d "<your project folder>"
 copy .env.example .env
 notepad .env
 ```
@@ -33,7 +35,7 @@ Fill in the values listed in "Values to put in .env" at the end of this guide. E
 ## A. Everything in Docker
 
 ```cmd
-cd /d "D:\Work\GEN AI EEP CERT\Final Capstone by Claude"
+cd /d "<your project folder>"
 docker compose up -d --build
 docker compose ps
 ```
@@ -67,7 +69,7 @@ Stop everything: `docker compose down`. Delete the data too: `docker compose dow
 ### 1. Database and MQTT in Docker
 
 ```cmd
-cd /d "D:\Work\GEN AI EEP CERT\Final Capstone by Claude"
+cd /d "<your project folder>"
 docker compose up -d db mosquitto
 ```
 
@@ -130,11 +132,21 @@ A fresh download has no factory settings. The first admin to log in is taken to 
 
 The wizard saves `config/factory.yaml`, which admins can change later on **Factory settings**. Then load your data on **Load data**, or connect machines through the REST API or MQTT ([docs/connect-your-floor.md](connect-your-floor.md)).
 
-Create the first admin account from the command line:
+Create the first admin account from the command line. With Docker (A):
+
+```cmd
+docker compose exec api python -m losshunter.cli create-user you@yourcompany.com --name "Your Name" --role admin
+```
+
+In development mode (B):
 
 ```cmd
 python -m losshunter.cli create-user you@yourcompany.com --name "Your Name" --role admin
 ```
+
+### Opening it from other PCs on the network
+
+The website listens on every network address, so other PCs open `http://<this PC's IP address>:3002` (find the address with `ipconfig`). Allow port 3002 in Windows Defender Firewall on the PC that runs it, and set `FRONTEND_URL` in `.env` to that address so links in emails point there. Machines that send data to the REST API use port 8001 the same way.
 
 Tried the demo first? Clear the demo data before connecting real machines (users, settings and the audit log are kept), then change the settings:
 
@@ -143,6 +155,35 @@ python -m losshunter.cli clear-data --yes
 ```
 
 `simulate` always uses the demo factory in `config/demo/factory.yaml`. If your own settings are active, it refuses to replace them unless you add `--replace-config` (the old file is kept in `config/history/`).
+
+## D. Build the installers
+
+The installed app is one program, `LossHunterAI`, that starts a bundled PostgreSQL 16 with pgvector ([pgserver](https://github.com/orm011/pgserver)), the API, the worker and the website (on a bundled Node.js), then opens the browser. Its code is `src/losshunter/desktop.py`; the recipe is in `installer/`.
+
+The easiest way is GitHub: push a version tag and the Release workflow (`.github/workflows/release.yml`) runs the tests, builds both installers, starts each one to check it works, and attaches them to the release.
+
+```cmd
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+To build on your own PC (Python 3.12, Node.js 22 and [Inno Setup 6](https://jrsoftware.org/isdl.php) installed), in PowerShell from the project folder:
+
+```powershell
+conda activate losshunter-ai
+.\installer\build_windows.ps1 -Version 1.0.0
+```
+
+The installer is written to `dist\LossHunterAI-Setup-1.0.0.exe`. On Ubuntu 22.04 the Linux package is built with `bash installer/build_linux.sh 1.0.0`.
+
+To run the desktop program from source without building, after `cd web && npm run build`:
+
+```cmd
+pip install pgserver==0.1.4
+python -m losshunter.desktop
+```
+
+It keeps its data in `%LOCALAPPDATA%\LossHunterAI` (set `LOSSHUNTER_HOME` to use another folder), so it never touches the Docker database.
 
 ## On the laptop
 
@@ -158,7 +199,7 @@ The steps are the same. Differences:
 Start your local Langfuse when you want traces:
 
 ```cmd
-cd /d "D:\Programming tools\langfuse"
+cd /d "<your Langfuse folder>"
 docker compose up -d
 ```
 

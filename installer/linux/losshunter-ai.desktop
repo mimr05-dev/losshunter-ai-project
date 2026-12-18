@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=LossHunter AI
+Comment=Where your factory loses money, and why
+Exec=losshunter-ai
+Icon=losshunter-ai
+Terminal=true
+Categories=Office;Utility;
+Keywords=factory;OEE;downtime;energy;
