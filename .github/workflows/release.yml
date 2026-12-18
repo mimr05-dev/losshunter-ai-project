@@ -58,18 +58,29 @@ jobs:
         shell: pwsh
         run: |
           $env:LOSSHUNTER_HOME = "$env:RUNNER_TEMP\losshunter-home"
-          $app = Start-Process -FilePath "build\pyinstaller\LossHunterAI\LossHunterAI.exe" -ArgumentList "--no-browser" -PassThru
+          $out = "$env:RUNNER_TEMP\app-output.txt"
+          $err = "$env:RUNNER_TEMP\app-errors.txt"
+          $app = Start-Process -FilePath "build\pyinstaller\LossHunterAI\LossHunterAI.exe" -ArgumentList "--no-browser" `
+            -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
           $ok = $false
           for ($i = 0; $i -lt 90; $i++) {
+            if ($app.HasExited) { Write-Host "The app exited with code $($app.ExitCode)"; break }
             try { $r = Invoke-RestMethod "http://127.0.0.1:3002/api/setup/first-run"; if ($r.needs_admin) { $ok = $true; break } } catch { }
             Start-Sleep -Seconds 2
           }
-          Stop-Process -Id $app.Id -Force
-          if (-not $ok) { Get-ChildItem "$env:LOSSHUNTER_HOME\logs" | Get-Content; throw "The app did not start" }
+          if (-not $app.HasExited) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
+          Write-Host "== Console output"; Get-Content $out -ErrorAction SilentlyContinue
+          Write-Host "== Errors"; Get-Content $err -ErrorAction SilentlyContinue
+          Get-ChildItem $env:LOSSHUNTER_HOME -Recurse -Include *.log -ErrorAction SilentlyContinue | ForEach-Object {
+            Write-Host "== $($_.FullName)"; Get-Content $_.FullName -Tail 80
+          }
+          if (-not $ok) { throw "The app did not start" }
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: windows-installer
           path: dist/*.exe
+          if-no-files-found: ignore
       - name: Attach to the release
         if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v2

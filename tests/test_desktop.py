@@ -67,3 +67,17 @@ def test_first_admin_needs_the_setup_code_and_saves_the_key(client, monkeypatch,
         user = db.scalar(select(User).where(User.email == "owner@bukitjaya.com.my"))
         assert user.role == "admin" and user.is_verified
     assert client.post("/api/setup/first-admin", json=body).status_code == 409
+
+
+def test_a_startup_error_is_saved_to_the_crash_log(tmp_path, monkeypatch):
+    monkeypatch.setenv("LOSSHUNTER_HOME", str(tmp_path / "home"))
+
+    def broken_start():
+        raise RuntimeError("pg_ctl timed out")
+
+    monkeypatch.setattr(desktop, "run", broken_start)
+    with pytest.raises(SystemExit) as stopped:
+        desktop.main()
+    assert stopped.value.code == 1
+    crash_log = (tmp_path / "home" / "logs" / "crash.log").read_text(encoding="utf-8")
+    assert "pg_ctl timed out" in crash_log

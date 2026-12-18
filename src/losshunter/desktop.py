@@ -13,6 +13,7 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 import urllib.request
 import webbrowser
 from pathlib import Path
@@ -120,7 +121,16 @@ def start_database(home: Path) -> str:
     import pgserver
     from sqlalchemy import create_engine, text
 
-    server = pgserver.get_server(home / "pgdata", cleanup_mode=None)
+    for attempt in range(1, 4):
+        try:
+            server = pgserver.get_server(home / "pgdata", cleanup_mode=None)
+            break
+        except Exception:
+            # A first start can outlast pg_ctl's 10-second wait while initdb runs or antivirus scans the files
+            if attempt == 3:
+                raise
+            print(f"The database is slow to start; trying again ({attempt + 1} of 3)...", flush=True)
+            time.sleep(5)
     admin = create_engine(server.get_uri("postgres").replace("postgresql://", "postgresql+psycopg://", 1),
                           isolation_level="AUTOCOMMIT")
     with admin.connect() as conn:
@@ -271,7 +281,36 @@ def stop_on_signal(*_args) -> None:
     raise SystemExit(0)
 
 
+def report_crash(message: str) -> None:
+    # Shows why the app stopped, saves it to logs/crash.log, and keeps a Windows window open so it can be read
+    print(message, file=sys.stderr, flush=True)
+    try:
+        log_dir = home_dir() / "logs"
+        log_dir.mkdir(parents=True, exist_ok=True)
+        with (log_dir / "crash.log").open("a", encoding="utf-8") as log:
+            log.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')}\n{message}\n\n")
+    except OSError:
+        pass
+    if os.name == "nt" and sys.stdin and sys.stdin.isatty():
+        try:
+            input("\nLossHunter AI could not start. Press Enter to close this window.")
+        except EOFError:
+            pass
+
+
 def main() -> None:
+    try:
+        run()
+    except SystemExit as exc:
+        if exc.code not in (None, 0):
+            report_crash(str(exc.code))
+        raise
+    except Exception:
+        report_crash("LossHunter AI stopped because of an error:\n" + traceback.format_exc())
+        raise SystemExit(1)
+
+
+def run() -> None:
     if already_running():
         print(f"LossHunter AI is already running. Opening http://localhost:{WEB_PORT}")
         webbrowser.open(f"http://localhost:{WEB_PORT}")
